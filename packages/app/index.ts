@@ -9,7 +9,7 @@ import { createWindow } from './src/window';
 import { createTray, destroyTray, isAppQuitting, quitApp, showMainWindow } from './src/tray';
 import { StoreData } from './src/store';
 import { globalListenerRegister } from './src/tasks/global.listener';
-import { isLinuxSandboxUnavailable, task } from './src/utils';
+import { task } from './src/utils';
 import { handleError } from './src/tasks/error.handler';
 import { startCloseWatchdog } from './src/close.watchdog';
 import { updater } from './src/tasks/updater';
@@ -36,10 +36,17 @@ for (const stream of [process.stdout, process.stderr]) {
 app.setAppUserModelId(app.isPackaged ? 'ocs.enncy.cn' : 'OCS Desktop');
 
 // 防止软件崩溃以及兼容
-// Windows/macOS 维持原有 no-sandbox 行为不变；Linux 仅在沙箱不可用时才追加（见上）
-if (process.platform !== 'linux' || isLinuxSandboxUnavailable()) {
+// Windows/macOS 维持原有 no-sandbox 行为不变；
+// Linux 不在主进程 JS 阶段追加 no-sandbox：
+// Electron 在执行 JS 前已于 C++ 阶段按启动参数初始化 Zygote 进程，
+// 若沙箱不可用会在进入 JS 前直接中止，JS 阶段追加无效；
+// 若沙箱已启用（如 deb 包的 AppArmor 配置或 SUID chrome-sandbox），
+// 进入 JS 后再追加 no-sandbox 会造成沙箱化 Zygote 与命令行标志不一致，
+// 导致渲染进程直访 /dev/shm 返回 ESRCH 并触发 FATAL（SIGTRAP, exitCode 133）闪退。
+// Linux 沙箱策略由各分发形态在进程启动前决定（deb 由 postinst 配置 AppArmor/SUID，
+// AppImage 由 AppRun 检测 unshare -Ur 后在启动前按需传入 --no-sandbox）。
+if (process.platform !== 'linux') {
 	app.commandLine.appendSwitch('no-sandbox');
-	app.commandLine.appendSwitch('--no-sandbox');
 }
 app.commandLine.appendSwitch('disable-gpu');
 app.commandLine.appendSwitch('disable-software-rasterizer');
