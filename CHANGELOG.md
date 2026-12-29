@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.15.1](https://github.com/onprs/ocs-desktop/compare/v3.15.0...v3.15.1) (2026-12-30)
+
+
+### 🐛 问题修复
+
+* **linux:** 修复 Linux 下启用沙箱后渲染进程启动闪退（`render-process-gone` / `exitCode: 133`）
+
 ## [3.15.0](https://github.com/ocsjs/ocs-desktop/compare/v3.14.1...v3.15.0) (2026-12-26)
 
 
